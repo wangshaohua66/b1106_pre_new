@@ -6,6 +6,7 @@ class TicTacToe {
 
     private static final int BOARD_SIZE = 5;
     private static final int LOSE_LENGTH = 3;
+    private static final int WIN_LENGTH = 4;
 
     private static final String EMPTY = " ";
 
@@ -60,7 +61,7 @@ class TicTacToe {
                 }
                 throw new NumberFormatException();
             }
-            catch (NumberFormatException _) {
+            catch (NumberFormatException e) {
                 System.out.println("Invalid row or column. Try again.");
             }
         }
@@ -78,6 +79,48 @@ class TicTacToe {
     private void makeMove(String[][] board, String player, Coord coord) {
         board[coord.row][coord.col] = player;
         moveCount++;
+    }
+
+    private boolean checkWinner(String[][] board, String player, Coord lastMove) {
+        // Define directions to check: Horizontal, Vertical, Diagonal, Anti-diagonal
+        int[][] directions = {{0, 1}, {1, 0}, {1, 1}, {1, -1}};
+        Coord coord = new Coord(-1,-1);
+
+        for (int[] dir : directions) {
+            int count = 1;  // Count the current cell
+
+            // Count consecutive matches in the forward direction up to WIN_LENGTH
+            for (int i = 1; i < WIN_LENGTH; i++) {
+                coord.row = lastMove.row + dir[0] * i;
+                coord.col = lastMove.col + dir[1] * i;
+                if (!isValidCoord(coord)) {
+                    break;
+                }
+                if (!isPlayerCell(board, player, coord)) {
+                    break;
+                }
+                count++;
+            }
+
+            // Count consecutive matches in the reverse direction up to WIN_LENGTH
+            for (int i = 1; i < WIN_LENGTH; i++) {
+                coord.row = lastMove.row - dir[0] * i;
+                coord.col = lastMove.col - dir[1] * i;
+                if (!isValidCoord(coord)) {
+                    break;
+                }
+                if (!isPlayerCell(board, player, coord)) {
+                    break;
+                }
+                count++;
+            }
+
+            // Player wins only if they have exactly WIN_LENGTH consecutive marks
+            if (count == WIN_LENGTH) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean checkLoser(String[][] board, String player, Coord lastMove) {
@@ -131,7 +174,7 @@ class TicTacToe {
         String otherPlayer;      // The player who's not playing
         String[][] board = initialiseBoard();
 
-        System.out.println("Anti-Tic-Tac-Toe: Getting EXACTLY 3 in a row makes you LOSE!");
+        System.out.println("Tic-Tac-Toe Variant: Get 4 in a row to WIN, but lose if you get 3 in a row first!");
 
         while (true) {
             otherPlayer = currentPlayer.equals(PLAYER_X)? PLAYER_O : PLAYER_X;      // Determine who's not playing
@@ -146,7 +189,12 @@ class TicTacToe {
             }
             makeMove(board, currentPlayer, move);
 
-            if (checkLoser(board, currentPlayer, move)) {
+            if (checkWinner(board, currentPlayer, move)) {
+                displayBoard(board);
+                System.out.printf("Player %s got 4 in a row and WINS!%n", currentPlayer);
+                break;
+            }
+            else if (checkLoser(board, currentPlayer, move)) {
                 displayBoard(board);
                 System.out.printf("Player %s got 3 in a row and LOSES!%n", currentPlayer);
                 System.out.printf("Player %s WINS!%n", otherPlayer);
